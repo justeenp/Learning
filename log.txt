@@ -1130,3 +1130,5 @@ System.InvalidOperationException: An exception was thrown while attempting to ev
 2023-01-08 16:41:50.408 +02:00 [WRN] Failed to determine the https port for redirect.
 2023-01-24 14:54:25.149 +02:00 [WRN] Failed to determine the https port for redirect.
 2023-01-24 14:56:44.396 +02:00 [WRN] Failed to determine the https port for redirect.
+2026-06-09 05:50:50.500 +00:00 [WRN] Failed to determine the https port for redirect.
+2026-06-09 05:57:06.877 +00:00 [WRN] Failed to determine the https port for redirect.

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetShopProj.Models;
@@ -6,19 +6,44 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace PetShopProj.Data
 {
+    /// <summary>
+    /// Database context for the PetShop application. Inherits from <see cref="IdentityDbContext"/> 
+    /// to support user authentication management, and implements <see cref="ICallCenterContext"/> for support ticket isolation.
+    /// </summary>
     public partial class PetDbContext : IdentityDbContext, ICallCenterContext
     {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PetDbContext"/> class with the specified EF Core options.
+        /// </summary>
         public PetDbContext(DbContextOptions<PetDbContext> options) : base(options) { }
 
+        /// <summary>
+        /// Gets or sets the database set of Animal entities.
+        /// </summary>
         public virtual DbSet<Animal> Animals { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the database set of Category entities.
+        /// </summary>
         public virtual DbSet<Category> Categories { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the database set of Comment entities.
+        /// </summary>
         public virtual DbSet<Comment> Comments { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the database set of Call entities.
+        /// </summary>
         public virtual DbSet<Call> Calls { get; set; } = null!;
 
+        /// <summary>
+        /// Configures database table relations, primary/foreign keys, and seeds default catalog and support data.
+        /// </summary>
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Seed base Categories (Mammal, Birds, Amphibians, Fish, Reptiles, Invertebrates)
             modelBuilder.Entity<Category>().HasData(
-            //Mammals, Birds, Amphibians, Fish, Reptiles, Invertebrates
                 new { Id = 1, Name = "Mammal" },
                 new { Id = 2, Name = "Birds" },
                 new { Id = 3, Name = "Amphibians" },
@@ -27,8 +52,8 @@ namespace PetShopProj.Data
                 new { Id = 6, Name = "Invertebrates" }
             );
 
+            // Seed default Animal records with descriptions, images, and categories
             modelBuilder.Entity<Animal>().HasData(
-            //Cow, Tiger, Lion, Finch, Cocktail, Fighting_Fish, Goldfish
                 new { Id = 1, PicturePath = "d2326411-92ec-4698-a1b2-0cbad507ae08_cow.jpg", Name = "Cow", Age = 1, Description = "The cow, in common parlance, a domestic bovine, regardless of sex and age, usually of the species Bos taurus. In precise usage, the name is given to mature females of several large mammals, including cattle (bovines), moose, elephants, sea lions, and whales.", CategoryId = 1 },
                 new { Id = 2, PicturePath = "715fcda7-488b-4fce-831f-322a4bc5e624_tiger.jpg", Name = "Tiger", Age = 12, Description = "The tiger (Panthera tigris) is the largest living cat species and a member of the genus Panthera. It is most recognisable for its dark vertical stripes on orange fur with a white underside. An apex predator, it primarily preys on ungulates, such as deer and wild boar. It is territorial and generally a solitary but social predator, requiring large contiguous areas of habitat to support its requirements for prey and rearing of its offspring.", CategoryId = 1 },
                 new { Id = 3, PicturePath = "adbbb496-9b17-4c1f-8cbc-5943dd7c964e_lion.jpg", Name = "Lion", Age = 8, Description = "The lion (Panthera leo) is a large cat of the genus Panthera native to Africa and India. It has a muscular, broad-chested body, short, rounded head, round ears, and a hairy tuft at the end of its tail. It is sexually dimorphic; adult male lions are larger than females and have a prominent mane. It is a social species, forming groups called prides. A lion's pride consists of a few adult males, related females, and cubs.", CategoryId = 1 },
@@ -38,30 +63,39 @@ namespace PetShopProj.Data
                 new { Id = 7, PicturePath = "12017f59-9e39-4a6c-9153-66d83400e5ea_goldfish.jpg", Name = "Goldfish", Age = 3, Description = "The goldfish (Carassius auratus) is a freshwater fish in the family Cyprinidae of order Cypriniformes. It is commonly kept as a pet in indoor aquariums, and is one of the most popular aquarium fish. Goldfish released into the wild have become an invasive pest in parts of North America.", CategoryId = 4 }
             );
 
+            // Seed user comment examples for the animals
             modelBuilder.Entity<Comment>().HasData(
                 new { Id = 1, AnimalId = 1, Content = "woooow AS well" },
                 new { Id = 2, AnimalId = 2, Content = "woooow" },
                 new { Id = 3, AnimalId = 3, Content = "So cute" },
                 new { Id = 4, AnimalId = 3, Content = "HAHAHA" },
                 new { Id = 5, AnimalId = 4, Content = "LOL xD" }
-                );
+            );
 
+            // Seed a sample support call ticket
             modelBuilder.Entity<Call>().HasData(
                 new { Id = 1, Name = "Alon", Email = "koliakovcr7@gmail.com", Problem = "Site too awesome!!", CallTime = DateTime.UtcNow, Answered = false, AnswerTime = DateTime.MinValue }
-                );
+            );
 
-
+            // Configure ASP.NET Identity mapping constraints, mapping primary keys for mapping tables
             modelBuilder.Entity<IdentityUserLogin<string>>().HasKey(i => i.UserId);
             modelBuilder.Entity<IdentityUserRole<string>>().HasKey(role => new { role.RoleId, role.UserId });
             modelBuilder.Entity<IdentityUserClaim<string>>().HasKey(c => c.UserId);
             modelBuilder.Entity<IdentityUserToken<string>>().HasKey(t => t.UserId);
             modelBuilder.Entity<IdentityUser<string>>().HasKey(u => u.Id);
+            
             OnModelCreatingPartial(modelBuilder);
         }
 
+        /// <summary>
+        /// Extensibility hook to configure custom mappings in partial classes.
+        /// </summary>
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
     }
 
+    /// <summary>
+    /// Custom configuration for mapping Identity User details.
+    /// </summary>
     internal class ApplicationUserEntityConfiguration : IEntityTypeConfiguration<object>
     {
         public void Configure(EntityTypeBuilder<object> builder) { }

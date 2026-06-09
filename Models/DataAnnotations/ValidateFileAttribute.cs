@@ -1,33 +1,55 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace PetShopProj.Models.DataAnnotations
 {
+    /// <summary>
+    /// Custom validation attribute to enforce constraints on uploaded files, 
+    /// validating both allowed file extensions and file size limits.
+    /// Provides utility methods to verify file mime type integrity by checking binary file signatures.
+    /// </summary>
     [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
     public class ValidateFileAttribute : ValidationAttribute
     {
-        double _maxContent = 1 * 1024 * 1024; //1 MB
+        double _maxContent = 1 * 1024 * 1024; // 1 MB default
         string[] _sAllowedExt = new string[] { ".jpg", ".gif", ".png", ".jpeg", ".jpeg2000" };
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ValidateFileAttribute"/> class with a custom max file size.
+        /// </summary>
+        /// <param name="maxContent">The maximum permitted file size in bytes.</param>
         public ValidateFileAttribute(long maxContent) => _maxContent = maxContent;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ValidateFileAttribute"/> class with custom size and extensions list.
+        /// </summary>
+        /// <param name="maxContent">The maximum permitted file size in bytes.</param>
+        /// <param name="extentions">List of permitted file extensions.</param>
         public ValidateFileAttribute(long maxContent, params string[] extentions)
         {
             _maxContent = maxContent;
             _sAllowedExt = extentions;
         }
 
+        /// <summary>
+        /// Validates the uploaded file against extension whitelist and maximum size.
+        /// </summary>
+        /// <returns>True if the file satisfies the validation checks; otherwise false.</returns>
         public override bool IsValid(object? value)
         {
             var file = value as IFormFile;
 
+            // Successful if no file was uploaded (optional upload fields)
             if (file == null)
                 return true;
 
+            // Extract file extension and verify against whitelisted extension array
             if (!_sAllowedExt.Contains(file.FileName.Substring(file.FileName.LastIndexOf('.'))))
             {
                 ErrorMessage = "Please upload Your Photo of type: " + string.Join(" / ", _sAllowedExt);
                 return false;
             }
 
+            // Verify size constraint
             if (file.Length > _maxContent)
             {
                 ErrorMessage = "Your Photo is too large, maximum allowed size is : " + (_maxContent / 1024).ToString() + "MB";
@@ -37,6 +59,12 @@ namespace PetShopProj.Models.DataAnnotations
             return true;
         }
 
+        /// <summary>
+        /// Validates the file's content type by reading its magic bytes header and checking against whitelisted signatures.
+        /// Prevents malicious users from bypassing extensions checks by renaming files.
+        /// </summary>
+        /// <param name="file">The uploaded file to inspect.</param>
+        /// <returns>True if the file's binary header matches standard file format signatures; otherwise false.</returns>
         public static bool IsFileValid(IFormFile file)
         {
             using (var reader = new BinaryReader(file.OpenReadStream()))
@@ -48,6 +76,10 @@ namespace PetShopProj.Models.DataAnnotations
             }
         }
 
+        /// <summary>
+        /// Database registry of standard file type hexadecimal headers (magic numbers).
+        /// Used to authenticate binary file formats during upload.
+        /// </summary>
         static readonly Dictionary<string, List<byte[]>> _fileSignatures = new()
         {
             { ".gif", new List<byte[]> { new byte[] { 0x47, 0x49, 0x46, 0x38 } } },

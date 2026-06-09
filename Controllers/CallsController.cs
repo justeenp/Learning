@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using PetShopProj.Data;
@@ -7,11 +7,20 @@ using PetShopProj.Models;
 
 namespace PetShopProj.Controllers
 {
+    /// <summary>
+    /// MVC Controller for rendering support call center pages and processing support request forms.
+    /// Provides action methods to view call listings, detailed ticket info, and standard edit/delete options.
+    /// </summary>
     public class CallsController : Controller
     {
         readonly PetDbContext _ctx;
         readonly IHubContext<CallCenterHub, ICallCenterHub> _signalrHub;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CallsController"/> class.
+        /// </summary>
+        /// <param name="context">The database context.</param>
+        /// <param name="signalrHub">The SignalR Hub context for real-time notifications.</param>
         public CallsController(PetDbContext context,
             IHubContext<CallCenterHub, ICallCenterHub> signalrHub)
         {
@@ -19,9 +28,14 @@ namespace PetShopProj.Controllers
             _ctx = context;
         }
 
-        // GET: Calls
+        /// <summary>
+        /// Renders the support calls index dashboard view listing all calls.
+        /// </summary>
         public async Task<IActionResult> Index() => View(await _ctx.Calls.ToListAsync());
 
+        /// <summary>
+        /// REST-like API endpoint to fetch a JSON list of all calls.
+        /// </summary>
         [HttpGet]
         public IActionResult GetCalls()
         {
@@ -29,7 +43,10 @@ namespace PetShopProj.Controllers
             return Ok(res);
         }
 
-        // GET: Calls/Details/5
+        /// <summary>
+        /// Renders the details page for a specific support call.
+        /// </summary>
+        /// <param name="id">The ID of the support call.</param>
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null || _ctx.Calls == null)
@@ -42,9 +59,15 @@ namespace PetShopProj.Controllers
             return View(call);
         }
 
-        // GET: Calls/Create
+        /// <summary>
+        /// Renders the support call creation form view.
+        /// </summary>
         public IActionResult Create() => View();
 
+        /// <summary>
+        /// Handles the POST submission to create a new support call, saves it, and triggers a real-time SignalR push.
+        /// </summary>
+        /// <param name="call">The support call model details.</param>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Name,Email,Problem,CallTime,Answered,AnswerTime")] Call call)
@@ -53,14 +76,18 @@ namespace PetShopProj.Controllers
             {
                 _ctx.Add(call);
                 await _ctx.SaveChangesAsync();
+                
+                // Broadcast to CallCenters group using SignalR
                 await _signalrHub.Clients.Group("CallCenters").NewCallReceivedAsync(call);
-                //await _signalrHub.Clients.All.SendAsync("LoadCalls");
                 return RedirectToAction(nameof(Index));
             }
             return View(call);
         }
 
-        // GET: Calls/Edit/5
+        /// <summary>
+        /// Renders the edit form for a support call.
+        /// </summary>
+        /// <param name="id">The ID of the support call to edit.</param>
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _ctx.Calls == null)
@@ -73,7 +100,11 @@ namespace PetShopProj.Controllers
             return View(call);
         }
 
-        // POST: Calls/Edit/5
+        /// <summary>
+        /// Updates a support call, persists modifications, and notifies clients via SignalR.
+        /// </summary>
+        /// <param name="id">The ID of the support call.</param>
+        /// <param name="call">The updated support call details.</param>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Email,Problem,CallTime,Answered,AnswerTime")] Call call)
@@ -87,8 +118,9 @@ namespace PetShopProj.Controllers
                 {
                     _ctx.Update(call);
                     await _ctx.SaveChangesAsync();
+                    
+                    // Broadcast editing to active operator views
                     await _signalrHub.Clients.Group("CallCenters").CallEditedAsync(call);
-                    //await _signalrHub.Clients.All.SendAsync("LoadCalls");
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -103,7 +135,10 @@ namespace PetShopProj.Controllers
             return View(call);
         }
 
-        // GET: Calls/Delete/5
+        /// <summary>
+        /// Deletes a support call by ID and broadcasts updates to the UI in real-time.
+        /// </summary>
+        /// <param name="id">The ID of the support call to delete.</param>
         public async Task<IActionResult> Delete(int? id)
         {
             try
@@ -114,9 +149,8 @@ namespace PetShopProj.Controllers
                 _ctx.Calls.Remove(call);
                 if (await _ctx.SaveChangesAsync() > 0)
                 {
+                    // Broadcast deletion to operators
                     await _signalrHub.Clients.Group("CallCenters").CallDeletedAsync();
-                    //await _signalrHub.Clients.All.SendAsync("LoadCalls");
-                    //return Ok(new { success = true, deletedCall = call });
                     return RedirectToAction(nameof(Index));
                 }
                 else
@@ -128,7 +162,10 @@ namespace PetShopProj.Controllers
             }
         }
 
-        // POST: Calls/Delete/5
+        /// <summary>
+        /// Action to confirm deletion of a call (alternate endpoint).
+        /// </summary>
+        /// <param name="id">The ID of the support call to delete.</param>
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -141,10 +178,12 @@ namespace PetShopProj.Controllers
 
             await _ctx.SaveChangesAsync();
             await _signalrHub.Clients.Group("CallCenters").CallDeletedAsync();
-            //await _signalrHub.Clients.All.SendAsync("LoadCalls");
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Checks if a support call exists in the database.
+        /// </summary>
         bool CallExists(int id) => _ctx.Calls.Any(e => e.Id == id);
     }
 }
