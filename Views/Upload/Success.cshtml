@@ -1,0 +1,12 @@
+@{
+    ViewBag.Title = "Upload Successful";
+}
+
+<h1>Upload Successful</h1>
+
+<p>Your file has been uploaded.</p>
+
+@if (ViewBag.FileName != null)
+{
+    <p>Download: <a href="~/uploads/@ViewBag.FileName">@ViewBag.FileName</a></p>
+}
